@@ -1,4 +1,4 @@
-import { PageShell } from '../../ui/PageShell'
+import { PageShell, Segmented } from '../../ui/PageShell'
 import { Gauge } from '../../ui/Gauge'
 import { useSettings, GAUGE_RANGES } from '../../store/settings'
 import { useLiveState, startGps, stopGps, resetSession } from '../../store/live'
@@ -48,7 +48,7 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
 }
 
 export default function HomePage() {
-  const { settings } = useSettings()
+  const { settings, update } = useSettings()
   const live = useLiveState()
   const theme = getTheme(settings.theme)
   const su = settings.speedUnit
@@ -63,6 +63,8 @@ export default function HomePage() {
 
   return (
     <PageShell title="Home" subtitle={settings.profile === 'bike' ? 'Bike mode' : 'Car mode'}>
+      <Segmented label="Vehicle" value={settings.profile} onChange={(v) => update({ profile: v })}
+        options={[{ value: 'car', label: 'Car' }, { value: 'bike', label: 'Bike' }]} />
       <div className="dash">
         <div className="dash-gauge">
           <Gauge value={speed} max={max} digital={fmtSpeed(speed)} unitLabel={speedUnitLabel(su)} style={theme.gaugeStyle} />

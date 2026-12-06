@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { Geolocation, type Position } from '@capacitor/geolocation'
 import { GpsProcessor } from './processor'
 import { EMPTY_LIVE, type LiveState } from './live'
@@ -59,18 +60,26 @@ class GpsEngine {
     if (this.running) return
     this.running = true
     this.emit({ status: 'requesting-permission' })
+    // On a real Android app we ask for permission explicitly. In a web browser the Capacitor
+    // plugin cannot do that, so we skip it and let watchPosition() trigger the browser prompt.
+    const native = Capacitor.isNativePlatform()
     try {
       let perm = await Geolocation.checkPermissions()
-      if (perm.location !== 'granted') perm = await Geolocation.requestPermissions({ permissions: ['location'] })
-      if (perm.location !== 'granted') {
+      if (native && perm.location !== 'granted') {
+        perm = await Geolocation.requestPermissions({ permissions: ['location'] })
+      }
+      if (perm.location === 'denied' || (native && perm.location !== 'granted')) {
         this.running = false
         this.emit({ status: 'permission-denied' })
         return
       }
     } catch (e) {
-      this.running = false
-      this.emit({ status: this.classifyError(e, false) })
-      return
+      if (native) {
+        this.running = false
+        this.emit({ status: this.classifyError(e, false) })
+        return
+      }
+      // Web: Permissions API unavailable, continue and let the browser ask.
     }
 
     this.processor.breakContinuity()

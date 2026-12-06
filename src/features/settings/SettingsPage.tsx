@@ -1,12 +1,19 @@
 import { PageShell, Card, Segmented } from '../../ui/PageShell'
-import { useSettings, type GaugeRange } from '../../store/settings'
+import { useSettings, PROFILE_LABEL, type GaugeRange } from '../../store/settings'
 import { THEMES } from '../../ui/themes'
 
 export default function SettingsPage() {
   const { settings, update } = useSettings()
   return (
     <PageShell title="Settings" subtitle="Preferences save hote hain, offline bhi">
-      <Card title="Theme">
+      <Card title="Vehicle">
+        <Segmented label="Profile" value={settings.profile} onChange={(v) => update({ profile: v })}
+          options={[{ value: 'car', label: 'Car' }, { value: 'bike', label: 'Bike' }]} />
+        <p className="help" style={{ margin: '6px 0 0' }}>
+          Theme, speedometer range, speed aur distance unit {PROFILE_LABEL[settings.profile]} profile ke liye alag save hote hain. Temperature dono ke liye same hai.
+        </p>
+      </Card>
+      <Card title={`Theme (${PROFILE_LABEL[settings.profile]})`}>
         <div className="theme-grid" role="radiogroup" aria-label="Theme">
           {THEMES.map((t) => (
             <button key={t.id} role="radio" aria-checked={t.id === settings.theme}
@@ -21,16 +28,12 @@ export default function SettingsPage() {
           onChange={(v) => update({ gaugeRange: v })}
           options={[{ value: 'S', label: 'S' }, { value: 'M', label: 'M' }, { value: 'L', label: 'L' }, { value: 'XL', label: 'XL' }]} />
       </Card>
-      <Card title="Vehicle">
-        <Segmented label="Profile" value={settings.profile} onChange={(v) => update({ profile: v })}
-          options={[{ value: 'car', label: 'Car' }, { value: 'bike', label: 'Bike' }]} />
-      </Card>
-      <Card title="Units">
+      <Card title={`Units (${PROFILE_LABEL[settings.profile]})`}>
         <Segmented label="Speed" value={settings.speedUnit} onChange={(v) => update({ speedUnit: v })}
           options={[{ value: 'kmh', label: 'km/h' }, { value: 'mph', label: 'mph' }, { value: 'knots', label: 'knots' }]} />
         <Segmented label="Distance" value={settings.distanceUnit} onChange={(v) => update({ distanceUnit: v })}
           options={[{ value: 'km', label: 'km' }, { value: 'mi', label: 'mi' }, { value: 'nm', label: 'nm' }]} />
-        <Segmented label="Temperature" value={settings.tempUnit} onChange={(v) => update({ tempUnit: v })}
+        <Segmented label="Temperature (dono profile)" value={settings.tempUnit} onChange={(v) => update({ tempUnit: v })}
           options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />
       </Card>
     </PageShell>

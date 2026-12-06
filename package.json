@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:gps": "node --experimental-strip-types scripts/gps-selftest.ts"
+    "test:gps": "node --experimental-strip-types scripts/gps-selftest.ts",
+    "test:settings": "node --experimental-strip-types scripts/settings-selftest.ts",
+    "test": "npm run test:gps && npm run test:settings"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.0",

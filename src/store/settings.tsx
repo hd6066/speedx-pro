@@ -1,47 +1,27 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { db } from '../db/schema'
-import type { SpeedUnit, DistanceUnit, TempUnit } from '../core/units/units'
-import type { VehicleProfile } from '../core/trip/types'
-import { THEMES, DEFAULT_THEME_ID } from '../ui/themes'
+import { THEMES } from '../ui/themes'
+import {
+  DEFAULT_STORED, applyPatch, flatten, normalizeSettings,
+  type AppSettings, type StoredSettings,
+} from './settingsModel'
 
-export type GaugeRange = 'S' | 'M' | 'L' | 'XL'
-
-/** Gauge maximum per speed unit (values are in that unit). */
-export const GAUGE_RANGES: Record<SpeedUnit, Record<GaugeRange, number>> = {
-  kmh: { S: 120, M: 180, L: 240, XL: 300 },
-  mph: { S: 80, M: 120, L: 160, XL: 200 },
-  knots: { S: 60, M: 100, L: 140, XL: 180 },
-}
-
-export interface AppSettings {
-  profile: VehicleProfile
-  speedUnit: SpeedUnit
-  distanceUnit: DistanceUnit
-  tempUnit: TempUnit
-  theme: string
-  gaugeRange: GaugeRange
-}
-
-export const DEFAULT_SETTINGS: AppSettings = {
-  profile: 'car',
-  speedUnit: 'kmh',
-  distanceUnit: 'km',
-  tempUnit: 'c',
-  theme: DEFAULT_THEME_ID,
-  gaugeRange: 'M',
-}
+export { GAUGE_RANGES, PROFILE_LABEL, PROFILES } from './settingsModel'
+export type { GaugeRange, AppSettings } from './settingsModel'
 
 interface Ctx {
   settings: AppSettings
   ready: boolean
+  /** Profile-specific keys (theme, range, units) apply to the active profile. */
   update: (patch: Partial<AppSettings>) => void
 }
 
 const SettingsContext = createContext<Ctx | null>(null)
 const KEY = 'app'
+const THEME_IDS = THEMES.map((t) => t.id)
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
+  const [stored, setStored] = useState<StoredSettings>(DEFAULT_STORED)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -49,11 +29,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     db.settings
       .get(KEY)
       .then((row) => {
-        if (alive && row) {
-          const merged = { ...DEFAULT_SETTINGS, ...(row.value as Partial<AppSettings>) }
-          if (!THEMES.some((t) => t.id === merged.theme)) merged.theme = DEFAULT_THEME_ID
-          setSettings(merged)
-        }
+        if (alive && row) setStored(normalizeSettings(row.value, THEME_IDS))
       })
       .catch((e) => console.error('Settings load failed', e))
       .finally(() => alive && setReady(true))
@@ -62,13 +38,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const settings = useMemo(() => flatten(stored), [stored])
+
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme
   }, [settings.theme])
 
   const update = (patch: Partial<AppSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch }
+    setStored((prev) => {
+      const next = applyPatch(prev, patch)
       db.settings.put({ key: KEY, value: next }).catch((e) => console.error('Settings save failed', e))
       return next
     })
