@@ -31,6 +31,7 @@ export interface ProfileSettings {
 export interface StoredSettings {
   activeProfile: VehicleProfile
   tempUnit: TempUnit
+  autoPause: boolean
   profiles: Record<VehicleProfile, ProfileSettings>
 }
 
@@ -38,6 +39,7 @@ export interface StoredSettings {
 export interface AppSettings {
   profile: VehicleProfile
   tempUnit: TempUnit
+  autoPause: boolean
   theme: string
   gaugeRange: GaugeRange
   speedUnit: SpeedUnit
@@ -54,11 +56,14 @@ export const DEFAULT_PROFILES: Record<VehicleProfile, ProfileSettings> = {
 export const DEFAULT_STORED: StoredSettings = {
   activeProfile: 'car',
   tempUnit: 'c',
+  autoPause: false,
   profiles: DEFAULT_PROFILES,
 }
 
 const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fallback
+
+const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback)
 
 const num = (v: unknown, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 && v < 400 ? v : fallback
@@ -90,6 +95,7 @@ export function normalizeSettings(raw: unknown, themeIds: readonly string[]): St
     return {
       activeProfile: pick(r.activeProfile, PROFILES, 'car'),
       tempUnit: pick(r.tempUnit, TEMP_UNITS, 'c'),
+      autoPause: bool(r.autoPause, false),
       profiles: {
         car: cleanProfile(p.car, DEFAULT_PROFILES.car, themeIds),
         bike: cleanProfile(p.bike, DEFAULT_PROFILES.bike, themeIds),
@@ -103,6 +109,7 @@ export function normalizeSettings(raw: unknown, themeIds: readonly string[]): St
   return {
     activeProfile: pick(r.profile, PROFILES, 'car'),
     tempUnit: pick(r.tempUnit, TEMP_UNITS, 'c'),
+    autoPause: bool(r.autoPause, false),
     profiles: { car: migrate(DEFAULT_PROFILES.car), bike: migrate(DEFAULT_PROFILES.bike) },
   }
 }
@@ -112,6 +119,7 @@ export function flatten(s: StoredSettings): AppSettings {
   return {
     profile: s.activeProfile,
     tempUnit: s.tempUnit,
+    autoPause: s.autoPause,
     theme: p.theme,
     gaugeRange: p.gaugeRange,
     speedUnit: p.speedUnit,
@@ -121,12 +129,12 @@ export function flatten(s: StoredSettings): AppSettings {
 
 /** Profile-specific keys go to the active profile; the rest are global. */
 export function applyPatch(s: StoredSettings, patch: Partial<AppSettings>): StoredSettings {
-  const { profile, tempUnit, ...own } = patch
+  const { profile, tempUnit, autoPause, ...own } = patch
   const active = profile ?? s.activeProfile
   const hasOwn = Object.keys(own).length > 0
   // A patch that also switches profile applies its profile keys to the profile being switched to.
   const profiles = hasOwn
     ? { ...s.profiles, [active]: { ...s.profiles[active], ...own } }
     : s.profiles
-  return { activeProfile: active, tempUnit: tempUnit ?? s.tempUnit, profiles }
+  return { activeProfile: active, tempUnit: tempUnit ?? s.tempUnit, autoPause: autoPause ?? s.autoPause, profiles }
 }

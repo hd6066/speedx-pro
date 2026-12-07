@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { db } from '../db/schema'
 import { THEMES } from '../ui/themes'
+import { tripManager } from './trip'
 import {
   DEFAULT_STORED, applyPatch, flatten, normalizeSettings,
   type AppSettings, type StoredSettings,
@@ -43,6 +44,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme
   }, [settings.theme])
+
+  useEffect(() => {
+    tripManager.setAutoPause(settings.autoPause)
+  }, [settings.autoPause])
 
   const update = (patch: Partial<AppSettings>) => {
     setStored((prev) => {

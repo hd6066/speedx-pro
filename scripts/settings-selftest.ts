@@ -40,5 +40,13 @@ ok('garbage -> defaults', normalizeSettings('abc', THEMES) === DEFAULT_STORED)
   ok('round trip', JSON.stringify(a) === JSON.stringify(b))
   ok('limits default per profile', b.profiles.car.limitsKmh.highway === 100 && b.profiles.bike.limitsKmh.highway === 80)
 }
+{ // auto-pause is global and defaults off
+  ok('autoPause default off', DEFAULT_STORED.autoPause === false)
+  let s = applyPatch(DEFAULT_STORED, { autoPause: true })
+  ok('autoPause on', flatten(s).autoPause === true)
+  ok('autoPause shared by both profiles', flatten(applyPatch(s, { profile: 'bike' })).autoPause === true)
+  ok('autoPause survives round trip', normalizeSettings(JSON.parse(JSON.stringify(s)), THEMES).autoPause === true)
+  ok('old format -> autoPause off', normalizeSettings({ profile: 'car' }, THEMES).autoPause === false)
+}
 console.log(fails === 0 ? 'ALL PASSED' : `${fails} FAILED`)
 process.exit(fails ? 1 : 0)

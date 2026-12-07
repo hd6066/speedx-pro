@@ -1,5 +1,6 @@
 import { PageShell, Segmented } from '../../ui/PageShell'
 import { Gauge } from '../../ui/Gauge'
+import { TripCard } from '../trips/TripCard'
 import { useSettings, GAUGE_RANGES } from '../../store/settings'
 import { useLiveState, startGps, stopGps, resetSession } from '../../store/live'
 import { getTheme } from '../../ui/themes'
@@ -75,6 +76,7 @@ export default function HomePage() {
         </div>
 
         <div className="dash-info">
+          <TripCard />
           <div className="card">
             <h2 className="card-title">GPS</h2>
             {STATUS_HELP[live.status] && <p className="help">{STATUS_HELP[live.status]}</p>}

@@ -25,6 +25,7 @@ ok('haversine ~111km per degree', Math.abs(haversineM(0, 0, 1, 0) - 111195) < 30
   for (let i = 0; i <= 20; i++) last = p.process(fix(i, 26 + i * 10 * M, 77, { rawSpeed: 10 }))
   const s = p.stats()
   ok('gps speed labelled gps', last.kind === 'ok' && last.source === 'gps')
+  ok('fix reports dt and distance', last.kind === 'ok' && last.dtMs === 1000 && Math.abs(last.distM - 10) < 0.01)
   ok('distance ~200 m', Math.abs(s.distanceM - 200) < 5)
   ok('max speed 10 m/s', s.maxSpeedMs === 10)
   ok('avg speed 10 m/s', s.avgSpeedMs !== null && Math.abs(s.avgSpeedMs - 10) < 0.1)

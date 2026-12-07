@@ -3,6 +3,7 @@ import { Geolocation, type Position } from '@capacitor/geolocation'
 import { GpsProcessor } from './processor'
 import { EMPTY_LIVE, type LiveState } from './live'
 import type { GpsFix, GpsStatus } from './types'
+import type { TripSample } from '../trip/recorder'
 
 const SIGNAL_LOST_AFTER_MS = 8000
 const WATCHDOG_MS = 2000
@@ -31,6 +32,7 @@ class GpsEngine {
   private lastFixAt = 0
   private lastHeading: number | null = null
   private running = false
+  private sampleListeners = new Set<(s: TripSample) => void>()
 
   subscribe = (l: Listener): (() => void) => {
     this.listeners.add(l)
@@ -38,6 +40,20 @@ class GpsEngine {
   }
 
   getState = (): LiveState => this.state
+
+  /** Every accepted GPS fix (used by trip recording). */
+  onSample = (l: (s: TripSample) => void): (() => void) => {
+    this.sampleListeners.add(l)
+    return () => this.sampleListeners.delete(l)
+  }
+
+  private fixListeners = new Set<(fix: GpsFix) => void>()
+
+  /** Every raw GPS fix, before filtering. The trip recorder uses its own filter on these. */
+  subscribeFix = (l: (fix: GpsFix) => void): (() => void) => {
+    this.fixListeners.add(l)
+    return () => this.fixListeners.delete(l)
+  }
 
   private emit(patch: Partial<LiveState>): void {
     this.state = { ...this.state, ...patch }
@@ -126,6 +142,7 @@ class GpsEngine {
   private onPosition(pos: Position): void {
     const fix = toFix(pos)
     this.lastFixAt = Date.now()
+    this.fixListeners.forEach((l) => l(fix))
     const res = this.processor.process(fix)
 
     const loc: Partial<LiveState> = {}
@@ -151,8 +168,11 @@ class GpsEngine {
         if (res.moving && fix.heading != null && Number.isFinite(fix.heading) && fix.heading >= 0) {
           this.lastHeading = fix.heading
         }
+        const speed = res.speedMs ?? 0
         this.emit({ ...loc, status: 'active', speedMs: res.speedMs, source: res.source, headingDeg: this.lastHeading })
         this.emitStats()
+        const sample: TripSample = { t: fix.timestamp, lat: fix.lat, lng: fix.lng, speedMs: speed, moving: res.moving, dtMs: res.dtMs, distM: res.distM }
+        this.sampleListeners.forEach((l) => l(sample))
       }
     }
   }

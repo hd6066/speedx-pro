@@ -30,8 +30,8 @@ export function isValidFix(f: GpsFix): boolean {
 }
 
 export type FixResult =
-  | { kind: 'ok'; speedMs: number; source: SpeedSource; moving: boolean }
-  | { kind: 'first'; source: SpeedSource; speedMs: number | null; moving: boolean }
+  | { kind: 'ok'; speedMs: number; source: SpeedSource; moving: boolean; dtMs: number; distM: number }
+  | { kind: 'first'; source: SpeedSource; speedMs: number | null; moving: boolean; dtMs: number; distM: number }
   | { kind: 'invalid' | 'low-accuracy' | 'duplicate' | 'outlier' }
 
 export interface SessionStats {
@@ -55,6 +55,12 @@ export class GpsProcessor {
     this.prevSpeed = null
     this.rejects = 0
     this.s = { maxSpeedMs: 0, distanceM: 0, movingMs: 0, stoppedMs: 0, accepted: 0 }
+  }
+
+  /** Load totals saved earlier (used when a trip is recovered after an app restart). */
+  restore(s: Pick<SessionStats, 'maxSpeedMs' | 'distanceM' | 'movingMs' | 'stoppedMs' | 'accepted'>): void {
+    this.reset()
+    this.s = { maxSpeedMs: s.maxSpeedMs, distanceM: s.distanceM, movingMs: s.movingMs, stoppedMs: s.stoppedMs, accepted: s.accepted }
   }
 
   /** Forget the previous fix (e.g. after signal loss) without clearing session totals. */
@@ -85,7 +91,7 @@ export class GpsProcessor {
       this.prevSpeed = gpsSpeed
       this.s.accepted++
       const moving = gpsSpeed != null && gpsSpeed >= C.STATIONARY_MS
-      return { kind: 'first', source: gpsSpeed != null ? 'gps' : 'none', speedMs: gpsSpeed == null ? null : moving ? gpsSpeed : 0, moving }
+      return { kind: 'first', source: gpsSpeed != null ? 'gps' : 'none', speedMs: gpsSpeed == null ? null : moving ? gpsSpeed : 0, moving, dtMs: 0, distM: 0 }
     }
 
     const dt = (fix.timestamp - prev.timestamp) / 1000
@@ -117,20 +123,24 @@ export class GpsProcessor {
     const moving = speed >= C.STATIONARY_MS
     if (!moving) speed = 0
 
+    let dtMs = 0
+    let distM = 0
     if (dt * 1000 <= C.MAX_GAP_MS) {
+      dtMs = dt * 1000
       if (moving) {
-        this.s.movingMs += dt * 1000
         const inc = source === 'gps' ? speed * dt : segM
-        this.s.distanceM += Math.min(inc, C.MAX_SPEED_MS * dt)
+        distM = Math.min(inc, C.MAX_SPEED_MS * dt)
+        this.s.movingMs += dtMs
+        this.s.distanceM += distM
         if (speed > this.s.maxSpeedMs) this.s.maxSpeedMs = speed
       } else {
-        this.s.stoppedMs += dt * 1000
+        this.s.stoppedMs += dtMs
       }
     }
 
     this.prev = fix
     this.prevSpeed = speed
     this.s.accepted++
-    return { kind: 'ok', speedMs: speed, source, moving }
+    return { kind: 'ok', speedMs: speed, source, moving, dtMs, distM }
   }
 }

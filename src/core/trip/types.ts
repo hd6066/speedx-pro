@@ -1,10 +1,12 @@
 export type TripState = 'idle' | 'running' | 'paused' | 'finished'
+export type PauseReason = 'manual' | 'auto'
+export type VehicleProfile = 'bike' | 'car'
 
 export interface RoutePoint {
   lat: number
   lng: number
-  t: number
-  speedMs: number
+  t: number          // epoch ms
+  speedMs: number    // m/s at this point
 }
 
 export interface Trip {
@@ -15,9 +17,8 @@ export interface Trip {
   distanceM: number
   movingMs: number
   stoppedMs: number
+  pausedMs: number
   maxSpeedMs: number
-  avgSpeedMs: number
+  avgSpeedMs: number   // distance / moving time (0 if never moved)
   route: RoutePoint[]
 }
-
-export type VehicleProfile = 'bike' | 'car'

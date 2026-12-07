@@ -28,6 +28,14 @@ export default function SettingsPage() {
           onChange={(v) => update({ gaugeRange: v })}
           options={[{ value: 'S', label: 'S' }, { value: 'M', label: 'M' }, { value: 'L', label: 'L' }, { value: 'XL', label: 'XL' }]} />
       </Card>
+      <Card title="Trip">
+        <Segmented<'on' | 'off'> label="Auto-pause" value={settings.autoPause ? 'on' : 'off'}
+          onChange={(v) => update({ autoPause: v === 'on' })}
+          options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+        <p className="help" style={{ margin: '6px 0 0' }}>
+          On hone par gaadi 10 second ruke to trip khud pause hoti hai, aur chalte hi resume. Rukne ka time trip mein nahi judta.
+        </p>
+      </Card>
       <Card title={`Units (${PROFILE_LABEL[settings.profile]})`}>
         <Segmented label="Speed" value={settings.speedUnit} onChange={(v) => update({ speedUnit: v })}
           options={[{ value: 'kmh', label: 'km/h' }, { value: 'mph', label: 'mph' }, { value: 'knots', label: 'knots' }]} />

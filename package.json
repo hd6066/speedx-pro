@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:gps": "node --experimental-strip-types scripts/gps-selftest.ts",
     "test:settings": "node --experimental-strip-types scripts/settings-selftest.ts",
-    "test": "npm run test:gps && npm run test:settings"
+    "test": "npm run test:gps && npm run test:settings && npm run test:trip",
+    "test:trip": "node --experimental-strip-types scripts/trip-selftest.ts"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.0",
