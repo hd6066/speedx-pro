@@ -1,33 +1,15 @@
-import { useEffect, useState } from 'react'
-import { liveQuery } from 'dexie'
+import { useState } from 'react'
 import { PageShell, Card, EmptyState } from '../../ui/PageShell'
 import { TripCard } from './TripCard'
+import { TripDetail } from './TripDetail'
 import { db } from '../../db/schema'
 import { useSettings, PROFILE_LABEL } from '../../store/settings'
+import { useSavedTrips } from '../../store/trips'
 import { formatDuration } from '../../core/gps/format'
 import { metresToDistance, distanceUnitLabel, msToSpeed, speedUnitLabel } from '../../core/units/units'
-import type { Trip } from '../../core/trip/types'
+import type { TripSummary } from '../../core/analytics/stats'
 
-type TripRowData = Omit<Trip, 'route'> & { points: number }
-
-/** Saved trips without their (large) route, newest first. Updates by itself when trips change. */
-function useSavedTrips(): { trips: TripRowData[] | null; error: string | null } {
-  const [trips, setTrips] = useState<TripRowData[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    const sub = liveQuery(() =>
-      db.trips.orderBy('startedAt').reverse().toArray()
-        .then((rows) => rows.map(({ route, ...rest }) => ({ ...rest, points: route.length }))),
-    ).subscribe({
-      next: setTrips,
-      error: (e) => { console.error('Trips load failed', e); setError('Saved trips load nahi ho payi.') },
-    })
-    return () => sub.unsubscribe()
-  }, [])
-  return { trips, error }
-}
-
-function TripRow({ trip }: { trip: TripRowData }) {
+function TripRow({ trip, onOpen }: { trip: TripSummary; onOpen: () => void }) {
   const { settings } = useSettings()
   const [confirm, setConfirm] = useState(false)
   const du = settings.distanceUnit
@@ -35,13 +17,13 @@ function TripRow({ trip }: { trip: TripRowData }) {
   const when = new Date(trip.startedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
   return (
     <div className="trip-item">
-      <div className="trip-main">
+      <button className="trip-main trip-open" onClick={onOpen} aria-label={`Trip detail ${when}`}>
         <div className="trip-title">{when} · {PROFILE_LABEL[trip.profile]}</div>
         <div className="trip-meta">
           {metresToDistance(trip.distanceM, du).toFixed(2)} {distanceUnitLabel(du)} · {formatDuration(trip.movingMs + trip.stoppedMs)} ·
           avg {Math.round(msToSpeed(trip.avgSpeedMs, su))} · max {Math.round(msToSpeed(trip.maxSpeedMs, su))} {speedUnitLabel(su)}
         </div>
-      </div>
+      </button>
       {confirm ? (
         <div className="trip-actions">
           <button className="btn small danger"
@@ -59,6 +41,10 @@ function TripRow({ trip }: { trip: TripRowData }) {
 
 export default function TripsPage() {
   const { trips, error } = useSavedTrips()
+  const [openId, setOpenId] = useState<number | null>(null)
+
+  if (openId != null) return <TripDetail id={openId} onBack={() => setOpenId(null)} />
+
   return (
     <PageShell title="Trips" subtitle="Record aur saved trips">
       <TripCard />
@@ -70,7 +56,10 @@ export default function TripsPage() {
         ) : trips.length === 0 ? (
           <EmptyState title="Koi saved trip nahi" text="Trip Start karke Stop karein aur Save dabayein, wo yahan dikhegi." />
         ) : (
-          trips.map((t) => <TripRow key={t.id} trip={t} />)
+          <>
+            <p className="help">Detail, route aur speed graph ke liye trip par tap karein.</p>
+            {trips.map((t) => <TripRow key={t.id} trip={t} onOpen={() => t.id != null && setOpenId(t.id)} />)}
+          </>
         )}
       </Card>
     </PageShell>

@@ -148,3 +148,24 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .trip-title { font-size: 15px; font-weight: 600; }
 .trip-meta { margin-top: 3px; font-size: 13px; color: var(--muted); line-height: 1.4; }
 .trip-actions { display: flex; gap: 6px; }
+
+/* Charts and analytics */
+.chart { width: 100%; height: auto; display: block; }
+.ch-grid { stroke: var(--border); stroke-width: 1; }
+.ch-text { fill: var(--muted); font-size: 10px; font-family: var(--font-digits); }
+.ch-unit { fill: var(--accent); font-size: 10px; }
+.ch-bar { fill: var(--accent); }
+.ch-line { stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.ch-dot { fill: var(--accent); }
+.ch-route { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ch-start { fill: #34c759; }
+.ch-end { fill: var(--danger); }
+.chart-empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 14px; border: 1px dashed var(--border); border-radius: 12px; }
+.trip-open { text-align: left; flex: 1; min-width: 0; }
+.rec-row { display: flex; flex-direction: column; gap: 2px; }
+.cmp-pick { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.cmp-pick select { width: 100%; padding: 10px; border-radius: 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); font: inherit; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp th, .cmp td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--border); }
+.cmp th:first-child, .cmp td:first-child { text-align: left; color: var(--muted); }
+.cmp td.win { color: var(--accent); font-weight: 700; }
