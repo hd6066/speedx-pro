@@ -47,6 +47,7 @@ export function TripCard() {
       <Stat label="Max" value={fmtSpeed(snap.maxSpeedMs)} />
       <Stat label="Moving" value={formatDuration(snap.movingMs)} />
       <Stat label="Stopped" value={formatDuration(snap.stoppedMs)} />
+      {snap.overspeedMs > 0 && <Stat label="Over-speed" value={formatDuration(snap.overspeedMs)} />}
     </div>
   )
 

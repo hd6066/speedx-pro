@@ -67,6 +67,7 @@ export function TripDetail({ id, onBack }: { id: number; onBack: () => void }) {
           <Stat label="Moving" value={formatDuration(trip.movingMs)} />
           <Stat label="Stopped" value={formatDuration(trip.stoppedMs)} />
           <Stat label="Paused" value={formatDuration(trip.pausedMs)} />
+          {(trip.overspeedMs ?? 0) > 0 && <Stat label="Over-speed" value={formatDuration(trip.overspeedMs ?? 0)} />}
           <Stat label="Average" value={spd(trip.avgSpeedMs)} />
           <Stat label="Max" value={spd(trip.maxSpeedMs)} />
         </div>

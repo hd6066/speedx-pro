@@ -3,8 +3,9 @@ import { Gauge } from '../../ui/Gauge'
 import { TripCard } from '../trips/TripCard'
 import { useSettings, GAUGE_RANGES } from '../../store/settings'
 import { useLiveState, startGps, stopGps, resetSession } from '../../store/live'
+import { useAlertView } from '../../store/alerts'
 import { getTheme } from '../../ui/themes'
-import { msToSpeed, speedUnitLabel, metresToDistance, distanceUnitLabel } from '../../core/units/units'
+import { msToSpeed, speedUnitLabel, metresToDistance, distanceUnitLabel, kmhToSpeed } from '../../core/units/units'
 import { formatDuration, headingToCardinal } from '../../core/gps/format'
 import type { GpsStatus, SpeedSource } from '../../core/gps/types'
 
@@ -50,6 +51,7 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
 
 export default function HomePage() {
   const { settings, update } = useSettings()
+  const alert = useAlertView()
   const live = useLiveState()
   const theme = getTheme(settings.theme)
   const su = settings.speedUnit
@@ -67,16 +69,37 @@ export default function HomePage() {
       <Segmented label="Vehicle" value={settings.profile} onChange={(v) => update({ profile: v })}
         options={[{ value: 'car', label: 'Car' }, { value: 'bike', label: 'Bike' }]} />
       <div className="dash">
-        <div className="dash-gauge">
+        <div className={alert.over ? 'dash-gauge over' : 'dash-gauge'}>
           <Gauge value={speed} max={max} digital={fmtSpeed(speed)} unitLabel={speedUnitLabel(su)} style={theme.gaugeStyle} />
           <div className="badges">
             <span className={statusOk ? 'badge ok' : 'badge warn'}>{STATUS_TEXT[live.status]}</span>
             <span className="badge">{SOURCE_TEXT[live.source]}</span>
+            {alert.over && <span className="badge warn">OVER LIMIT</span>}
           </div>
         </div>
 
         <div className="dash-info">
           <TripCard />
+          {alert.enabled && (
+            <div className="card">
+              <h2 className="card-title">Speed alert</h2>
+              <div className="stats">
+                <div className="stat">
+                  <div className="stat-label">Limit</div>
+                  <div className="stat-value">{Math.round(kmhToSpeed(settings.limitsKmh[settings.limitMode], su))}<span className="stat-unit"> {speedUnitLabel(su)}</span></div>
+                </div>
+                <div className="stat">
+                  <div className="stat-label">Over-speed abhi</div>
+                  <div className={alert.over ? 'stat-value danger' : 'stat-value'}>{formatDuration(alert.episodeMs)}</div>
+                </div>
+                <div className="stat">
+                  <div className="stat-label">Over-speed total</div>
+                  <div className="stat-value">{formatDuration(alert.totalMs)}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="card">
             <h2 className="card-title">GPS</h2>
             {STATUS_HELP[live.status] && <p className="help">{STATUS_HELP[live.status]}</p>}

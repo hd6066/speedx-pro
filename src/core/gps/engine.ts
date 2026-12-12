@@ -107,7 +107,13 @@ class GpsEngine {
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
         (pos, err) => {
           if (err || !pos) {
-            this.emit({ status: this.classifyError(err, this.lastFixAt > 0), speedMs: null, source: 'none' })
+            const status = this.classifyError(err, this.lastFixAt > 0)
+            if (status === 'permission-denied' || status === 'services-disabled') {
+              // Fatal: stop tracking so the Start GPS button works again after the user fixes it.
+              void this.stop().then(() => this.emit({ status }))
+            }
+            // Anything else (one missed update, timeout) is usually brief. The watchdog marks the
+            // signal as lost if no fix arrives within SIGNAL_LOST_AFTER_MS.
             return
           }
           this.onPosition(pos)

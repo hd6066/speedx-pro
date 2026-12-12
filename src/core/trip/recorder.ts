@@ -16,6 +16,7 @@ export interface TripSample {
   moving: boolean
   dtMs: number       // time since previous fix that counts (0 after a gap)
   distM: number      // distance to add (0 when stopped)
+  over?: boolean     // above the speed-alert threshold
 }
 
 export interface TripSnapshot {
@@ -28,6 +29,7 @@ export interface TripSnapshot {
   movingMs: number
   stoppedMs: number
   pausedMs: number
+  overspeedMs: number
   maxSpeedMs: number
   avgSpeedMs: number | null
   route: RoutePoint[]   // shared reference, do not mutate
@@ -51,6 +53,7 @@ export class TripRecorder {
   private movingMs = 0
   private stoppedMs = 0
   private pausedMs = 0
+  private overMs = 0
   private maxSpeedMs = 0
   private route: RoutePoint[] = []
   private pausedSince: number | null = null
@@ -105,6 +108,7 @@ export class TripRecorder {
     this.movingMs = 0
     this.stoppedMs = 0
     this.pausedMs = 0
+    this.overMs = 0
     this.maxSpeedMs = 0
     this.route = []
     this.pausedSince = null
@@ -123,6 +127,7 @@ export class TripRecorder {
       else this.stoppedMs += s.dtMs
     }
     if (s.moving && s.speedMs > this.maxSpeedMs) this.maxSpeedMs = s.speedMs
+    if (s.over && s.moving) this.overMs += s.dtMs
 
     this.addRoutePoint(s)
 
@@ -147,6 +152,7 @@ export class TripRecorder {
       movingMs: this.movingMs,
       stoppedMs: this.stoppedMs,
       pausedMs: this.pausedMs,
+      overspeedMs: this.overMs,
       maxSpeedMs: this.maxSpeedMs,
       avgSpeedMs: this.movingMs > 0 ? this.distanceM / (this.movingMs / 1000) : null,
       route: this.route,
@@ -165,6 +171,7 @@ export class TripRecorder {
       movingMs: snap.movingMs,
       stoppedMs: snap.stoppedMs,
       pausedMs: snap.pausedMs,
+      overspeedMs: snap.overspeedMs,
       maxSpeedMs: snap.maxSpeedMs,
       avgSpeedMs: snap.avgSpeedMs ?? 0,
       route: this.route.slice(),
@@ -188,6 +195,7 @@ export class TripRecorder {
     this.movingMs = d.movingMs
     this.stoppedMs = d.stoppedMs
     this.pausedMs = d.pausedMs
+    this.overMs = typeof d.overspeedMs === 'number' ? d.overspeedMs : 0
     this.maxSpeedMs = d.maxSpeedMs
     this.route = d.route.slice()
     this.pausedSince = d.pausedSince

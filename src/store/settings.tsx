@@ -2,13 +2,14 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { db } from '../db/schema'
 import { THEMES } from '../ui/themes'
 import { tripManager } from './trip'
+import { alertController } from './alerts'
 import {
-  DEFAULT_STORED, applyPatch, flatten, normalizeSettings,
+  DEFAULT_STORED, alertConfigFrom, applyPatch, flatten, normalizeSettings,
   type AppSettings, type StoredSettings,
 } from './settingsModel'
 
 export { GAUGE_RANGES, PROFILE_LABEL, PROFILES } from './settingsModel'
-export type { GaugeRange, AppSettings } from './settingsModel'
+export type { GaugeRange, AppSettings, LimitMode, Sensitivity, RepeatSec } from './settingsModel'
 
 interface Ctx {
   settings: AppSettings
@@ -48,6 +49,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     tripManager.setAutoPause(settings.autoPause)
   }, [settings.autoPause])
+
+  useEffect(() => {
+    alertController.setConfig(alertConfigFrom(settings), settings.speedUnit)
+  }, [settings.limitMode, settings.limitsKmh, settings.alerts, settings.speedUnit])
 
   const update = (patch: Partial<AppSettings>) => {
     setStored((prev) => {

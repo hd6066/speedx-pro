@@ -10,14 +10,16 @@
     "preview": "vite preview",
     "test:gps": "node --experimental-strip-types scripts/gps-selftest.ts",
     "test:settings": "node --experimental-strip-types scripts/settings-selftest.ts",
-    "test": "npm run test:gps && npm run test:settings && npm run test:trip && npm run test:analytics",
+    "test": "npm run test:gps && npm run test:settings && npm run test:trip && npm run test:analytics && npm run test:alerts",
     "test:trip": "node --experimental-strip-types scripts/trip-selftest.ts",
-    "test:analytics": "node --experimental-strip-types scripts/analytics-selftest.ts"
+    "test:analytics": "node --experimental-strip-types scripts/analytics-selftest.ts",
+    "test:alerts": "node --experimental-strip-types scripts/alerts-selftest.ts"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.0",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/geolocation": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
     "@capacitor/share": "^9.0.2",
     "dexie": "^4.4.7",
     "jspdf": "^4.2.1",

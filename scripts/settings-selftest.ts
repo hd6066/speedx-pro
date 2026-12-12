@@ -1,5 +1,5 @@
 // Run: node --experimental-strip-types scripts/settings-selftest.ts   (Node 22.6+)
-import { normalizeSettings, flatten, applyPatch, DEFAULT_STORED } from '../src/store/settingsModel.ts'
+import { normalizeSettings, flatten, applyPatch, alertConfigFrom, DEFAULT_STORED } from '../src/store/settingsModel.ts'
 
 let fails = 0
 const ok = (name: string, cond: boolean) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (!cond) fails++ }
@@ -47,6 +47,25 @@ ok('garbage -> defaults', normalizeSettings('abc', THEMES) === DEFAULT_STORED)
   ok('autoPause shared by both profiles', flatten(applyPatch(s, { profile: 'bike' })).autoPause === true)
   ok('autoPause survives round trip', normalizeSettings(JSON.parse(JSON.stringify(s)), THEMES).autoPause === true)
   ok('old format -> autoPause off', normalizeSettings({ profile: 'car' }, THEMES).autoPause === false)
+}
+{ // speed alerts
+  const d = flatten(DEFAULT_STORED)
+  ok('alerts off by default', d.alerts.enabled === false)
+  ok('car starts on city limit 50', d.limitMode === 'city' && d.limitsKmh.city === 50)
+  let s = applyPatch(DEFAULT_STORED, { alerts: { ...d.alerts, enabled: true, sensitivity: 'low', repeatSec: 30 } })
+  const c = alertConfigFrom(flatten(s))
+  ok('config enabled + repeat', c.enabled && c.repeatMs === 30000)
+  ok('threshold = limit + 10% for low sensitivity', Math.abs(c.thresholdMs - (50 / 3.6) * 1.1) < 1e-9)
+  s = applyPatch(s, { limitMode: 'custom', limitsKmh: { ...flatten(s).limitsKmh, custom: 120 } })
+  ok('custom limit used', Math.abs(alertConfigFrom(flatten(s)).limitMs - 120 / 3.6) < 1e-9)
+  const bike = flatten(applyPatch(s, { profile: 'bike' }))
+  ok('bike keeps its own limits', bike.limitMode === 'city' && bike.limitsKmh.city === 40)
+  ok('alert settings shared by both profiles', bike.alerts.enabled === true)
+  ok('alerts round trip', JSON.stringify(normalizeSettings(JSON.parse(JSON.stringify(s)), THEMES)) === JSON.stringify(s))
+  const bad = normalizeSettings({ profiles: {}, alerts: { enabled: 'yes', repeatSec: 7, sensitivity: 'max' } }, THEMES)
+  ok('bad alert values -> defaults', bad.alerts.enabled === false && bad.alerts.repeatSec === 10 && bad.alerts.sensitivity === 'medium')
+  const old = normalizeSettings({ profiles: { car: { limitsKmh: { city: 30, highway: 90 } } } }, THEMES)
+  ok('older limits keep values and gain custom', old.profiles.car.limitsKmh.city === 30 && old.profiles.car.limitsKmh.custom === 80)
 }
 console.log(fails === 0 ? 'ALL PASSED' : `${fails} FAILED`)
 process.exit(fails ? 1 : 0)

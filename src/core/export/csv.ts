@@ -12,12 +12,12 @@ const f = (n: number, d: number) => (Number.isFinite(n) ? n.toFixed(d) : '')
 
 export function tripsToCsv(trips: readonly TripSummary[]): string {
   const lines = [
-    row(['id', 'profile', 'start_utc', 'end_utc', 'distance_km', 'moving_s', 'stopped_s', 'paused_s', 'max_speed_kmh', 'avg_speed_kmh']),
+    row(['id', 'profile', 'start_utc', 'end_utc', 'distance_km', 'moving_s', 'stopped_s', 'paused_s', 'overspeed_s', 'max_speed_kmh', 'avg_speed_kmh']),
   ]
   for (const t of trips) {
     lines.push(row([
       t.id ?? '', t.profile, new Date(t.startedAt).toISOString(), new Date(t.endedAt).toISOString(),
-      f(t.distanceM / 1000, 3), Math.round(t.movingMs / 1000), Math.round(t.stoppedMs / 1000), Math.round(t.pausedMs / 1000),
+      f(t.distanceM / 1000, 3), Math.round(t.movingMs / 1000), Math.round(t.stoppedMs / 1000), Math.round(t.pausedMs / 1000), Math.round((t.overspeedMs ?? 0) / 1000),
       f(t.maxSpeedMs * 3.6, 1), f(t.avgSpeedMs * 3.6, 1),
     ]))
   }

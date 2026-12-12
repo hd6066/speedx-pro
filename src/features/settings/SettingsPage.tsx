@@ -1,6 +1,7 @@
 import { PageShell, Card, Segmented } from '../../ui/PageShell'
 import { useSettings, PROFILE_LABEL, type GaugeRange } from '../../store/settings'
 import { THEMES } from '../../ui/themes'
+import { AlertsCard } from './AlertsCard'
 
 export default function SettingsPage() {
   const { settings, update } = useSettings()
@@ -28,6 +29,7 @@ export default function SettingsPage() {
           onChange={(v) => update({ gaugeRange: v })}
           options={[{ value: 'S', label: 'S' }, { value: 'M', label: 'M' }, { value: 'L', label: 'L' }, { value: 'XL', label: 'XL' }]} />
       </Card>
+      <AlertsCard />
       <Card title="Trip">
         <Segmented<'on' | 'off'> label="Auto-pause" value={settings.autoPause ? 'on' : 'off'}
           onChange={(v) => update({ autoPause: v === 'on' })}

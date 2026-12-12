@@ -10,6 +10,7 @@ export interface TripSummary {
   movingMs: number
   stoppedMs: number
   pausedMs: number
+  overspeedMs?: number
   maxSpeedMs: number
   avgSpeedMs: number
 }

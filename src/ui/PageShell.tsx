@@ -47,3 +47,30 @@ export function Segmented<T extends string>({
     </div>
   )
 }
+
+export function Toggle({ label, checked, onChange, help }: { label: string; checked: boolean; onChange: (v: boolean) => void; help?: string }) {
+  return (
+    <div className="setting-row">
+      <div>
+        <div className="setting-label">{label}</div>
+        {help && <div className="help-small">{help}</div>}
+      </div>
+      <button role="switch" aria-checked={checked} aria-label={label} className={checked ? 'switch on' : 'switch'} onClick={() => onChange(!checked)}>
+        <span />
+      </button>
+    </div>
+  )
+}
+
+export function Stepper({ label, value, unit, onMinus, onPlus }: { label: string; value: number; unit: string; onMinus: () => void; onPlus: () => void }) {
+  return (
+    <div className="setting-row">
+      <div className="setting-label">{label}</div>
+      <div className="stepper">
+        <button aria-label={`${label} kam karein`} onClick={onMinus}>−</button>
+        <div className="stepper-value">{value} <span>{unit}</span></div>
+        <button aria-label={`${label} badhayein`} onClick={onPlus}>+</button>
+      </div>
+    </div>
+  )
+}

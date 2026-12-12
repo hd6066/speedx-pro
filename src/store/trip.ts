@@ -3,6 +3,7 @@ import { db } from '../db/schema'
 import { gpsEngine } from '../core/gps/engine'
 import { TripRecorder, type TripDraft, type TripSample, type TripSnapshot } from '../core/trip/recorder'
 import type { VehicleProfile } from '../core/trip/types'
+import { alertController } from './alerts'
 
 const DRAFT_KEY = 'activeTripDraft'
 const PERSIST_EVERY_MS = 10_000
@@ -107,7 +108,7 @@ class TripManager {
     const before = this.rec.state
     if (before !== 'running' && !(before === 'paused' && this.view.snap.pauseReason === 'auto')) return
     const reasonBefore = this.view.snap.pauseReason
-    this.rec.onSample(s)
+    this.rec.onSample({ ...s, over: alertController.isOver(s.speedMs) })
     this.emit()
     const changed = this.rec.state !== before || this.view.snap.pauseReason !== reasonBefore
     if (changed || Date.now() - this.lastPersist >= PERSIST_EVERY_MS) this.persist()

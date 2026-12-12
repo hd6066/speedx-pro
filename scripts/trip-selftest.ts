@@ -67,6 +67,18 @@ const st = (i: number): TripSample => ({ t: T0 + i * 1000, lat: 26, lng: 77, spe
   for (let i = 0; i < 60; i++) r.onSample(st(i))
   ok('no auto-pause when disabled', r.state === 'running' && r.snapshot().stoppedMs === 60000)
 }
+{ // over-speed time
+  const r = new TripRecorder()
+  r.start('car', T0)
+  for (let i = 0; i < 10; i++) r.onSample({ ...mv(i), over: i >= 6 })
+  r.onSample({ ...st(10), over: true })   // stopped samples never count as over-speed
+  ok('over-speed time counted while moving', r.snapshot().overspeedMs === 4000)
+  r.stop(T0 + 11_000)
+  ok('over-speed saved with trip', r.toTrip()?.overspeedMs === 4000)
+  const r2 = new TripRecorder()
+  r2.restore(JSON.parse(JSON.stringify(r.exportDraft())), T0 + 12_000)
+  ok('over-speed restored from draft', r2.snapshot().overspeedMs === 4000)
+}
 { // route thinning
   const r = new TripRecorder()
   r.start('car', T0)

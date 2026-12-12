@@ -35,3 +35,12 @@ export function distanceUnitLabel(unit: DistanceUnit): string {
 export function celsiusToTemp(c: number, unit: TempUnit): number {
   return unit === 'c' ? c : c * 1.8 + 32
 }
+
+/** Limits are stored in km/h; these convert to and from the unit shown on screen. */
+export function kmhToSpeed(kmh: number, unit: SpeedUnit): number {
+  return msToSpeed(kmh / 3.6, unit)
+}
+
+export function speedToKmh(value: number, unit: SpeedUnit): number {
+  return (value / msToSpeed(1, unit)) * 3.6
+}

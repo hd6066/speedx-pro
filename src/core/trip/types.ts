@@ -18,6 +18,8 @@ export interface Trip {
   movingMs: number
   stoppedMs: number
   pausedMs: number
+  /** time spent above the alert threshold (missing on trips saved before Phase 8) */
+  overspeedMs?: number
   maxSpeedMs: number
   avgSpeedMs: number   // distance / moving time (0 if never moved)
   route: RoutePoint[]
