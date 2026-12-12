@@ -1,0 +1,91 @@
+name: Build APK
+
+# Run it by pushing a tag like v0.2.0 (this also publishes a GitHub Release),
+# or by hand from the Actions tab (this only produces a downloadable artifact).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # Signing secrets. Without them the build is a debug APK (see the warning step below).
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install, test and build the web app
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npx cap sync android
+
+      - name: Work out version
+        id: ver
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VN="${GITHUB_REF_NAME#v}"
+          else
+            VN="$(node -p "require('./package.json').version")-dev"
+          fi
+          echo "vn=$VN" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare signing key
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Warn when not signed
+        if: env.KEYSTORE_BASE64 == ''
+        run: echo "::warning::No signing key found. Building a DEBUG apk. It will not update an installed release build."
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_PATH" ]; then
+            TASK=assembleRelease
+            OUT=app/build/outputs/apk/release/app-release.apk
+          else
+            TASK=assembleDebug
+            OUT=app/build/outputs/apk/debug/app-debug.apk
+          fi
+          ./gradlew "$TASK" -Pvn="${{ steps.ver.outputs.vn }}" -Pvc="${{ github.run_number }}"
+          cp "$OUT" ../speedx-pro.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speedx-pro-apk
+          path: speedx-pro.apk
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FLAGS=""
+          # An unsigned/debug build is marked pre-release so the app never offers it as an update.
+          if [ -z "$KEYSTORE_PATH" ]; then FLAGS="--prerelease"; fi
+          gh release create "$GITHUB_REF_NAME" speedx-pro.apk --title "SpeedX Pro $GITHUB_REF_NAME" --generate-notes $FLAGS

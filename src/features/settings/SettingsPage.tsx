@@ -2,6 +2,7 @@ import { PageShell, Card, Segmented } from '../../ui/PageShell'
 import { useSettings, PROFILE_LABEL, type GaugeRange } from '../../store/settings'
 import { THEMES } from '../../ui/themes'
 import { AlertsCard } from './AlertsCard'
+import { UpdateCard } from './UpdateCard'
 
 export default function SettingsPage() {
   const { settings, update } = useSettings()
@@ -46,6 +47,7 @@ export default function SettingsPage() {
         <Segmented label="Temperature (dono profile)" value={settings.tempUnit} onChange={(v) => update({ tempUnit: v })}
           options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />
       </Card>
+      <UpdateCard />
     </PageShell>
   )
 }
