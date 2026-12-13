@@ -95,8 +95,8 @@ export function LineChart({ values, labels, unit, emptyText }: SeriesProps) {
 interface Pt { lat: number; lng: number }
 
 /** Draws a route as a line (works offline, no map tiles). */
-export function RouteMap({ points }: { points: Pt[] }) {
-  if (points.length < 2) return <div className="chart-empty">Route record nahi hua (GPS points bahut kam hain).</div>
+export function RouteMap({ points, emptyText = 'Route record nahi hua (GPS points bahut kam hain).' }: { points: Pt[]; emptyText?: string }) {
+  if (points.length < 2) return <div className="chart-empty">{emptyText}</div>
   const lat0 = points.reduce((s, p) => s + p.lat, 0) / points.length
   const k = Math.cos((lat0 * Math.PI) / 180)
   const xy = points.map((p) => ({ x: p.lng * k, y: -p.lat }))

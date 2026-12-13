@@ -191,3 +191,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .update-box { border: 1px solid var(--accent); border-radius: 12px; padding: 12px; margin-bottom: 4px; }
 .update-title { font-weight: 700; margin-bottom: 8px; }
 .update-notes { margin: 0 0 10px; max-height: 140px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 13px; color: var(--muted); }
+
+/* Compass and tools */
+.rose { width: 100%; max-width: 240px; display: block; margin: 0 auto; }
+.rose-rot { transition: transform .12s linear; }
+.rose-ring { stroke: var(--border); stroke-width: 2; }
+.rose-tick { stroke: var(--muted); stroke-width: 1.5; }
+.rose-l { fill: var(--text); font-size: 15px; font-weight: 700; }
+.rose-n { fill: var(--danger); font-size: 17px; font-weight: 800; }
+.rose-ptr { fill: var(--accent); }
+.rose-text { text-align: center; font-family: var(--font-digits); font-size: 28px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
