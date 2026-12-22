@@ -39,6 +39,25 @@ export const DEFAULT_ALERTS: AlertSettings = {
   enabled: false, audio: true, voice: false, vibration: true, repeatSec: 10, sensitivity: 'medium',
 }
 
+export type HudColor = 'theme' | 'white' | 'green' | 'amber' | 'red'
+export type HudDim = 'high' | 'medium' | 'low'
+
+export interface HudSettings {
+  /** Flip the display left-to-right so it reads correctly when reflected in the windshield */
+  mirror: boolean
+  color: HudColor
+  /** Screen content brightness. Lower = less glare at night and less power on OLED screens. */
+  dim: HudDim
+  /** Show limit and heading under the speed */
+  extras: boolean
+}
+
+export const DEFAULT_HUD: HudSettings = { mirror: false, color: 'theme', dim: 'high', extras: true }
+
+export const HUD_COLORS: HudColor[] = ['theme', 'white', 'green', 'amber', 'red']
+export const HUD_DIMS: HudDim[] = ['high', 'medium', 'low']
+export const HUD_DIM_OPACITY: Record<HudDim, number> = { high: 1, medium: 0.7, low: 0.45 }
+
 const LIMIT_MODES: LimitMode[] = ['city', 'highway', 'custom']
 const SENSITIVITIES: Sensitivity[] = ['high', 'medium', 'low']
 const REPEATS: RepeatSec[] = [5, 10, 30, 60]
@@ -66,6 +85,7 @@ export interface StoredSettings {
   tempUnit: TempUnit
   autoPause: boolean
   alerts: AlertSettings
+  hud: HudSettings
   profiles: Record<VehicleProfile, ProfileSettings>
 }
 
@@ -81,6 +101,7 @@ export interface AppSettings {
   limitMode: LimitMode
   limitsKmh: Limits
   alerts: AlertSettings
+  hud: HudSettings
 }
 
 export const DEFAULT_THEME_ID = 'neon-blue'
@@ -95,6 +116,7 @@ export const DEFAULT_STORED: StoredSettings = {
   tempUnit: 'c',
   autoPause: false,
   alerts: DEFAULT_ALERTS,
+  hud: DEFAULT_HUD,
   profiles: DEFAULT_PROFILES,
 }
 
@@ -116,6 +138,17 @@ function cleanAlerts(raw: unknown): AlertSettings {
     vibration: bool(r.vibration, d.vibration),
     repeatSec: pickNum(r.repeatSec, REPEATS, d.repeatSec),
     sensitivity: pick(r.sensitivity, SENSITIVITIES, d.sensitivity),
+  }
+}
+
+function cleanHud(raw: unknown): HudSettings {
+  const r = (raw ?? {}) as Partial<HudSettings>
+  const d = DEFAULT_HUD
+  return {
+    mirror: bool(r.mirror, d.mirror),
+    color: pick(r.color, HUD_COLORS, d.color),
+    dim: pick(r.dim, HUD_DIMS, d.dim),
+    extras: bool(r.extras, d.extras),
   }
 }
 
@@ -153,6 +186,7 @@ export function normalizeSettings(raw: unknown, themeIds: readonly string[]): St
       tempUnit: pick(r.tempUnit, TEMP_UNITS, 'c'),
       autoPause: bool(r.autoPause, false),
       alerts: cleanAlerts(r.alerts),
+      hud: cleanHud(r.hud),
       profiles: {
         car: cleanProfile(p.car, DEFAULT_PROFILES.car, themeIds),
         bike: cleanProfile(p.bike, DEFAULT_PROFILES.bike, themeIds),
@@ -168,6 +202,7 @@ export function normalizeSettings(raw: unknown, themeIds: readonly string[]): St
     tempUnit: pick(r.tempUnit, TEMP_UNITS, 'c'),
     autoPause: bool(r.autoPause, false),
     alerts: cleanAlerts(r.alerts),
+    hud: cleanHud(r.hud),
     profiles: { car: migrate(DEFAULT_PROFILES.car), bike: migrate(DEFAULT_PROFILES.bike) },
   }
 }
@@ -185,19 +220,20 @@ export function flatten(s: StoredSettings): AppSettings {
     limitMode: p.limitMode,
     limitsKmh: p.limitsKmh,
     alerts: s.alerts,
+    hud: s.hud,
   }
 }
 
 /** Profile-specific keys go to the active profile; the rest are global. */
 export function applyPatch(s: StoredSettings, patch: Partial<AppSettings>): StoredSettings {
-  const { profile, tempUnit, autoPause, alerts, ...own } = patch
+  const { profile, tempUnit, autoPause, alerts, hud, ...own } = patch
   const active = profile ?? s.activeProfile
   const hasOwn = Object.keys(own).length > 0
   // A patch that also switches profile applies its profile keys to the profile being switched to.
   const profiles = hasOwn
     ? { ...s.profiles, [active]: { ...s.profiles[active], ...own } }
     : s.profiles
-  return { activeProfile: active, tempUnit: tempUnit ?? s.tempUnit, autoPause: autoPause ?? s.autoPause, alerts: alerts ?? s.alerts, profiles }
+  return { activeProfile: active, tempUnit: tempUnit ?? s.tempUnit, autoPause: autoPause ?? s.autoPause, alerts: alerts ?? s.alerts, hud: hud ?? s.hud, profiles }
 }
 
 /** The numbers the alert engine needs, for the active vehicle and limit. */

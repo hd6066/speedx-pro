@@ -1,24 +1,15 @@
-import { PageShell, Segmented } from '../../ui/PageShell'
 import { Gauge } from '../../ui/Gauge'
+import { SpeedTrace } from '../../ui/SpeedTrace'
+import { StatusStrip } from './StatusStrip'
 import { TripCard } from '../trips/TripCard'
 import { useSettings, GAUGE_RANGES } from '../../store/settings'
 import { useLiveState, startGps, stopGps, resetSession } from '../../store/live'
 import { useAlertView } from '../../store/alerts'
+import { useSpeedHistory } from '../../store/history'
 import { getTheme } from '../../ui/themes'
 import { msToSpeed, speedUnitLabel, metresToDistance, distanceUnitLabel, kmhToSpeed } from '../../core/units/units'
-import { formatDuration, headingToCardinal } from '../../core/gps/format'
+import { formatDuration, headingToCardinal, GPS_STATUS_TEXT } from '../../core/gps/format'
 import type { GpsStatus, SpeedSource } from '../../core/gps/types'
-
-const STATUS_TEXT: Record<GpsStatus, string> = {
-  idle: 'GPS off',
-  'requesting-permission': 'Permission maang rahe hain',
-  'permission-denied': 'Location permission denied',
-  'services-disabled': 'Location services band hain',
-  searching: 'GPS signal dhoondh rahe hain',
-  active: 'GPS active',
-  'signal-lost': 'GPS signal lost',
-  'low-accuracy': 'GPS accuracy kam hai',
-}
 
 const SOURCE_TEXT: Record<SpeedSource, string> = {
   gps: 'GPS speed',
@@ -49,9 +40,22 @@ function Stat({ label, value, unit }: { label: string; value: string; unit?: str
   )
 }
 
+function Module({ label, value, unit, wide }: { label: string; value: string; unit?: string; wide?: boolean }) {
+  return (
+    <div className={wide ? 'module wide' : 'module'}>
+      <div className="module-label">{label}</div>
+      <div className="module-value">
+        {value}
+        {unit && value !== dash && <span className="module-unit">{unit}</span>}
+      </div>
+    </div>
+  )
+}
+
 export default function HomePage() {
-  const { settings, update } = useSettings()
+  const { settings } = useSettings()
   const alert = useAlertView()
+  const history = useSpeedHistory()
   const live = useLiveState()
   const theme = getTheme(settings.theme)
   const su = settings.speedUnit
@@ -63,22 +67,55 @@ export default function HomePage() {
   const fmtSpeed = (v: number | null) => (v == null ? dash : String(Math.round(v)))
 
   const statusOk = live.status === 'active'
+  const limit = alert.enabled ? kmhToSpeed(settings.limitsKmh[settings.limitMode], su) : null
+  const peak = conv(live.maxSpeedMs)
+  const trace = history.map((p) => msToSpeed(p.speedMs, su))
 
   return (
-    <PageShell title="Home" subtitle={settings.profile === 'bike' ? 'Bike mode' : 'Car mode'}>
-      <Segmented label="Vehicle" value={settings.profile} onChange={(v) => update({ profile: v })}
-        options={[{ value: 'car', label: 'Car' }, { value: 'bike', label: 'Bike' }]} />
+    <section className="page home">
+      <StatusStrip />
       <div className="dash">
         <div className={alert.over ? 'dash-gauge over' : 'dash-gauge'}>
-          <Gauge value={speed} max={max} digital={fmtSpeed(speed)} unitLabel={speedUnitLabel(su)} style={theme.gaugeStyle} />
+          <Gauge value={speed} max={max} digital={fmtSpeed(speed)} unitLabel={speedUnitLabel(su)} style={theme.gaugeStyle}
+            limit={limit} peak={peak} />
           <div className="badges">
-            <span className={statusOk ? 'badge ok' : 'badge warn'}>{STATUS_TEXT[live.status]}</span>
+            {!statusOk && <span className="badge warn">{GPS_STATUS_TEXT[live.status]}</span>}
             <span className="badge">{SOURCE_TEXT[live.source]}</span>
             {alert.over && <span className="badge warn">OVER LIMIT</span>}
           </div>
+          {(limit != null || (peak != null && peak > 0)) && (
+            <div className="legend">
+              {limit != null && <span><i className="lg-limit" />Limit {Math.round(limit)}</span>}
+              {peak != null && peak > 0 && <span><i className="lg-peak" />Max {Math.round(peak)}</span>}
+            </div>
+          )}
+          <SpeedTrace values={trace} limit={limit} unit={speedUnitLabel(su)} windowLabel="Pichle 90 second" />
         </div>
 
         <div className="dash-info">
+          <div className="card">
+            <h2 className="card-title">GPS</h2>
+            {STATUS_HELP[live.status] && <p className="help">{STATUS_HELP[live.status]}</p>}
+            <div className="btn-row">
+              {live.status === 'idle' || live.status === 'permission-denied' || live.status === 'services-disabled' ? (
+                <button className="btn primary" onClick={() => void startGps()}>Start GPS</button>
+              ) : live.status === 'requesting-permission' ? (
+                <button className="btn" disabled>Permission maang rahe hain…</button>
+              ) : (
+                <button className="btn" onClick={() => void stopGps()}>Stop GPS</button>
+              )}
+              <button className="btn" onClick={resetSession}>Reset stats</button>
+            </div>
+          </div>
+
+          <div className="modules">
+            <Module wide label="Distance" value={live.distanceM == null ? dash : metresToDistance(live.distanceM, du).toFixed(2)} unit={distanceUnitLabel(du)} />
+            <Module label="Max" value={fmtSpeed(conv(live.maxSpeedMs))} unit={speedUnitLabel(su)} />
+            <Module label="Average" value={fmtSpeed(conv(live.avgSpeedMs))} unit={speedUnitLabel(su)} />
+            <Module label="Moving" value={live.movingMs == null ? dash : formatDuration(live.movingMs)} />
+            <Module label="Stopped" value={live.stoppedMs == null ? dash : formatDuration(live.stoppedMs)} />
+          </div>
+
           <TripCard />
           {alert.enabled && (
             <div className="card">
@@ -101,38 +138,11 @@ export default function HomePage() {
           )}
 
           <div className="card">
-            <h2 className="card-title">GPS</h2>
-            {STATUS_HELP[live.status] && <p className="help">{STATUS_HELP[live.status]}</p>}
-            <div className="btn-row">
-              {live.status === 'idle' || live.status === 'permission-denied' || live.status === 'services-disabled' ? (
-                <button className="btn primary" onClick={() => void startGps()}>Start GPS</button>
-              ) : live.status === 'requesting-permission' ? (
-                <button className="btn" disabled>Permission maang rahe hain…</button>
-              ) : (
-                <button className="btn" onClick={() => void stopGps()}>Stop GPS</button>
-              )}
-              <button className="btn" onClick={resetSession}>Reset stats</button>
-            </div>
-          </div>
-
-          <div className="card">
             <h2 className="card-title">Speed in all units</h2>
             <div className="stats three">
               <Stat label="km/h" value={fmtSpeed(live.speedMs == null ? null : msToSpeed(live.speedMs, 'kmh'))} />
               <Stat label="mph" value={fmtSpeed(live.speedMs == null ? null : msToSpeed(live.speedMs, 'mph'))} />
               <Stat label="knots" value={fmtSpeed(live.speedMs == null ? null : msToSpeed(live.speedMs, 'knots'))} />
-            </div>
-          </div>
-
-          <div className="card">
-            <h2 className="card-title">Drive stats</h2>
-            <div className="stats">
-              <Stat label="Max" value={fmtSpeed(conv(live.maxSpeedMs))} unit={speedUnitLabel(su)} />
-              <Stat label="Average" value={fmtSpeed(conv(live.avgSpeedMs))} unit={speedUnitLabel(su)} />
-              <Stat label="Distance"
-                value={live.distanceM == null ? dash : metresToDistance(live.distanceM, du).toFixed(2)} unit={distanceUnitLabel(du)} />
-              <Stat label="Moving" value={live.movingMs == null ? dash : formatDuration(live.movingMs)} />
-              <Stat label="Stopped" value={live.stoppedMs == null ? dash : formatDuration(live.stoppedMs)} />
             </div>
           </div>
 
@@ -147,6 +157,6 @@ export default function HomePage() {
           </div>
         </div>
       </div>
-    </PageShell>
+    </section>
   )
 }

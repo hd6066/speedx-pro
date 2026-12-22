@@ -53,3 +53,9 @@ export function accuracyLabel(m: number | null): string {
   if (m == null) return '--'
   return m <= 5 ? 'Excellent' : m <= 10 ? 'Good' : m <= 25 ? 'Fair' : 'Poor'
 }
+
+/** 0 to 4 bars for the signal indicator. No bars unless the GPS is really delivering usable fixes. */
+export function signalLevel(usable: boolean, accuracyM: number | null): number {
+  if (!usable || accuracyM == null || !Number.isFinite(accuracyM)) return 0
+  return accuracyM <= 5 ? 4 : accuracyM <= 10 ? 3 : accuracyM <= 25 ? 2 : accuracyM <= POOR_ACCURACY_M ? 1 : 0
+}

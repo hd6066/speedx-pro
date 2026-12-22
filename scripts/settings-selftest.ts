@@ -67,5 +67,16 @@ ok('garbage -> defaults', normalizeSettings('abc', THEMES) === DEFAULT_STORED)
   const old = normalizeSettings({ profiles: { car: { limitsKmh: { city: 30, highway: 90 } } } }, THEMES)
   ok('older limits keep values and gain custom', old.profiles.car.limitsKmh.city === 30 && old.profiles.car.limitsKmh.custom === 80)
 }
+{ // HUD settings
+  const d = flatten(DEFAULT_STORED)
+  ok('HUD defaults', d.hud.mirror === false && d.hud.color === 'theme' && d.hud.dim === 'high' && d.hud.extras === true)
+  const s = applyPatch(DEFAULT_STORED, { hud: { ...d.hud, mirror: true, color: 'green', dim: 'low' } })
+  ok('HUD change saved', flatten(s).hud.mirror === true && flatten(s).hud.color === 'green' && flatten(s).hud.dim === 'low')
+  ok('HUD shared by both profiles', flatten(applyPatch(s, { profile: 'bike' })).hud.mirror === true)
+  ok('HUD round trip', JSON.stringify(normalizeSettings(JSON.parse(JSON.stringify(s)), THEMES)) === JSON.stringify(s))
+  const bad = normalizeSettings({ profiles: {}, hud: { mirror: 'yes', color: 'pink', dim: 'blinding' } }, THEMES)
+  ok('bad HUD values -> defaults', bad.hud.mirror === false && bad.hud.color === 'theme' && bad.hud.dim === 'high')
+  ok('old settings gain HUD defaults', normalizeSettings({ profile: 'car' }, THEMES).hud.extras === true)
+}
 console.log(fails === 0 ? 'ALL PASSED' : `${fails} FAILED`)
 process.exit(fails ? 1 : 0)

@@ -3,6 +3,7 @@ import { useSettings, PROFILE_LABEL, type GaugeRange } from '../../store/setting
 import { THEMES } from '../../ui/themes'
 import { AlertsCard } from './AlertsCard'
 import { UpdateCard } from './UpdateCard'
+import { HudCard } from './HudCard'
 
 export default function SettingsPage() {
   const { settings, update } = useSettings()
@@ -31,6 +32,7 @@ export default function SettingsPage() {
           options={[{ value: 'S', label: 'S' }, { value: 'M', label: 'M' }, { value: 'L', label: 'L' }, { value: 'XL', label: 'XL' }]} />
       </Card>
       <AlertsCard />
+      <HudCard />
       <Card title="Trip">
         <Segmented<'on' | 'off'> label="Auto-pause" value={settings.autoPause ? 'on' : 'off'}
           onChange={(v) => update({ autoPause: v === 'on' })}

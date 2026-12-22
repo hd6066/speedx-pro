@@ -2,8 +2,9 @@
 import { compassHeading, smoothAngle } from '../src/core/compass/heading.ts'
 import { AltitudeTracker } from '../src/core/gps/altitude.ts'
 import { LiveRoute } from '../src/core/gps/liveRoute.ts'
-import { FixStats, accuracyLabel } from '../src/core/gps/fixstats.ts'
+import { FixStats, accuracyLabel, signalLevel } from '../src/core/gps/fixstats.ts'
 import { formatLat, formatLng, coordText } from '../src/core/gps/format.ts'
+import { SpeedHistory, HISTORY_WINDOW_MS } from '../src/core/gps/history.ts'
 
 let fails = 0
 const ok = (name: string, cond: boolean) => { console.log((cond ? 'PASS ' : 'FAIL ') + name); if (!cond) fails++ }
@@ -77,6 +78,22 @@ ok('smooth k=1 jumps', near(smoothAngle(10, 200, 1), 200, 0.01))
   ok('lat south', formatLat(-33.5) === '33.500000° S')
   ok('lng east/west', formatLng(77.2) === '77.200000° E' && formatLng(-0.1278) === '0.127800° W')
   ok('plain coords for maps apps', coordText(26.1234567, -77.5) === '26.123457, -77.500000')
+}
+{ // speed history for the trace
+  const h = new SpeedHistory()
+  for (let i = 0; i < 200; i++) h.add(1_000_000 + i * 1000, i)
+  ok('keeps only the last 90 s', h.points().length === HISTORY_WINDOW_MS / 1000 + 1)
+  ok('newest sample kept', h.points()[h.points().length - 1].speedMs === 199)
+  h.add(1_000_000, 5)
+  ok('old/duplicate timestamps ignored', h.points()[h.points().length - 1].speedMs === 199)
+  h.add(5_000_000, NaN)
+  ok('NaN ignored', h.points().length === HISTORY_WINDOW_MS / 1000 + 1)
+  h.clear()
+  ok('clear', h.points().length === 0)
+}
+{ // signal bars
+  ok('no GPS -> 0 bars', signalLevel(false, 3) === 0 && signalLevel(true, null) === 0)
+  ok('bars by accuracy', signalLevel(true, 4) === 4 && signalLevel(true, 8) === 3 && signalLevel(true, 20) === 2 && signalLevel(true, 40) === 1 && signalLevel(true, 80) === 0)
 }
 console.log(fails === 0 ? 'ALL PASSED' : `${fails} FAILED`)
 process.exit(fails ? 1 : 0)
