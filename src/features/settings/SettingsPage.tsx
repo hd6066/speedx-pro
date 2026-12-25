@@ -3,6 +3,7 @@ import { useSettings, PROFILE_LABEL, type GaugeRange } from '../../store/setting
 import { THEMES } from '../../ui/themes'
 import { AlertsCard } from './AlertsCard'
 import { UpdateCard } from './UpdateCard'
+import { DataCard } from './DataCard'
 import { HudCard } from './HudCard'
 
 export default function SettingsPage() {
@@ -49,6 +50,7 @@ export default function SettingsPage() {
         <Segmented label="Temperature (dono profile)" value={settings.tempUnit} onChange={(v) => update({ tempUnit: v })}
           options={[{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }]} />
       </Card>
+      <DataCard />
       <UpdateCard />
     </PageShell>
   )

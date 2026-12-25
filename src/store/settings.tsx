@@ -16,6 +16,8 @@ interface Ctx {
   ready: boolean
   /** Profile-specific keys (theme, range, units) apply to the active profile. */
   update: (patch: Partial<AppSettings>) => void
+  /** Re-reads settings from the database (after a restore or reset). */
+  reload: () => Promise<void>
 }
 
 const SettingsContext = createContext<Ctx | null>(null)
@@ -54,6 +56,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     alertController.setConfig(alertConfigFrom(settings), settings.speedUnit)
   }, [settings.limitMode, settings.limitsKmh, settings.alerts, settings.speedUnit])
 
+  const reload = async () => {
+    try {
+      const row = await db.settings.get(KEY)
+      setStored(row ? normalizeSettings(row.value, THEME_IDS) : DEFAULT_STORED)
+    } catch (e) {
+      console.error('Settings reload failed', e)
+    }
+  }
+
   const update = (patch: Partial<AppSettings>) => {
     setStored((prev) => {
       const next = applyPatch(prev, patch)
@@ -62,7 +73,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  return <SettingsContext.Provider value={{ settings, ready, update }}>{children}</SettingsContext.Provider>
+  return <SettingsContext.Provider value={{ settings, ready, update, reload }}>{children}</SettingsContext.Provider>
 }
 
 export function useSettings(): Ctx {

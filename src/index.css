@@ -317,3 +317,6 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .hud-bar button { padding: 12px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.3); color: #fff; background: rgba(255,255,255,.1); font-size: 14px; font-weight: 600; }
 .hud-bar button.on { background: #fff; color: #000; }
 .hud-bar-note { color: rgba(255,255,255,.6); font-size: 12px; }
+
+/* Data and backup */
+.danger-zone { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
